@@ -39,6 +39,7 @@ from werkzeug.exceptions import HTTPException, RequestEntityTooLarge  # noqa: E4
 from werkzeug.utils import secure_filename  # noqa: E402
 
 import accounts  # noqa: E402
+import ai  # noqa: E402
 import config  # noqa: E402
 import controls  # noqa: E402
 import engine  # noqa: E402
@@ -336,6 +337,7 @@ def api_health():
     return jsonify({"ok": ok, "engine": ok_engine, "database": database,
                     "storage": "mongodb" if config.MONGODB_URI else "sqlite",
                     "ephemeral_history": config.EPHEMERAL_STORAGE,
+                    "ai_review": ai.status(),
                     "version": engine.catalogue().get("version", "")}), (200 if ok else 503)
 
 
@@ -368,7 +370,7 @@ def api_audit():
             return jsonify({"error": "Only .cfg, .conf, .txt, .log and .xml files are accepted."}), 400
         # Always audit everything; `severity` only filters what is shown, so the
         # inventory and the finding workflow see the complete result.
-        report = engine.audit(saved, vendor)
+        report = ai.annotate(engine.audit(saved, vendor))   # while the files still exist
     finally:
         shutil.rmtree(sdir, ignore_errors=True)       # never keep uploaded configs
 

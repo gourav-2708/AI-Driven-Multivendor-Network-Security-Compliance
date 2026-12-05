@@ -1,0 +1,13 @@
+# Training environment for the net-audit risky-line classifier (ml/).
+# Kept apart from the web dashboard's .venv; the dashboard does not need any of this.
+#
+# 1. PyTorch with CUDA (uv picks the wheel that matches the installed NVIDIA driver):
+#      uv venv --python 3.12 .venv-ml
+#      uv pip install --python .venv-ml torch --torch-backend=auto
+# 2. The rest:
+#      uv pip install --python .venv-ml -r ml/requirements.txt
+transformers>=4.48          # 4.48 is the first release with ModernBERT
+accelerate>=1.0
+bitsandbytes>=0.45          # 8-bit AdamW; ships Windows wheels since 0.45
+scikit-learn>=1.5           # metrics
+numpy>=1.26

@@ -14,6 +14,7 @@
 <a href="#severity" data-spy="severity">Severity</a>
 {% if fleet %}<a href="#devices" data-spy="devices">Devices</a>{% endif %}
 <a href="#findings" data-spy="findings">Findings</a>
+{% if (report.devices if report.report_type == 'aggregate' else [report])|selectattr('ai', 'defined')|first %}<a href="#ai-review" data-spy="ai-review">AI review</a>{% endif %}
 {% else %}
 <a href="{{ url_for('history_page') }}">History</a>
 {% endif %}
@@ -144,6 +145,46 @@
     <div id="no-match" class="empty" hidden><strong>No matching findings</strong>Try another severity or search term.</div>
   </div>
 </section>
+
+{% set ai_devices = (report.devices if fleet else [report])|selectattr('ai', 'defined')|list %}
+{% if ai_devices %}
+<!-- ============================== AI REVIEW ========================= -->
+<section class="sec" id="ai-review" aria-labelledby="ai-title">
+  <div class="wrap">
+    {{ rule_line() }}
+    <p class="eyebrow">AI review</p>
+    <h2 class="h-xl" id="ai-title">Lines the model <em>flagged.</em></h2>
+    <p class="lede" style="margin-top:18px;color:var(--text-3)">
+      A classifier trained on the rule engine's own results ({{ ai_devices[0].ai.model }}) read every setting line.
+      <span class="badge c-attested">AI only</span> marks a rule the engine did not report for that device: check those by hand.
+      Values after password, secret and community keywords are hidden.</p>
+    {% for d in ai_devices %}
+    <div class="device-block">
+      {% if fleet %}<h3>{{ d.hostname }} <span>{{ d.ai.flags|length }} flagged of {{ d.ai.lines_reviewed }} lines · {{ d.ai.ai_only }} AI only</span></h3>
+      {% else %}<p style="margin:18px 0 10px;color:var(--text-3)">{{ d.ai.flags|length }} of {{ d.ai.lines_reviewed }} lines flagged · {{ d.ai.ai_only }} AI only</p>{% endif %}
+      {% if d.ai.flags %}
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th class="num">Line</th><th>Command</th><th>Predicted rules</th></tr></thead>
+          <tbody>
+          {% for f in d.ai.flags %}
+            <tr>
+              <td class="num">{{ f.line }}</td>
+              <td class="mono">{{ f.command }}</td>
+              <td>{% for r in f.rules %}<span class="rule">{{ r.rule_id }}</span> <small style="display:inline;color:var(--text-3)">{{ (r.confidence * 100)|round|int }}%</small>{% if r.ai_only %} <span class="badge c-attested">AI only</span>{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty"><strong>Nothing flagged</strong>The model found no risky lines on this device.</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endif %}
 {% endblock %}
 
