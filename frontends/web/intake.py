@@ -25,6 +25,7 @@ import urllib.parse
 from pathlib import Path
 
 import accounts
+import ai
 import config
 import engine
 import inventory
@@ -260,7 +261,7 @@ def run_source(org, source, actor="scheduler"):
         if not files:
             raise IntakeError("No configuration files were found.")
         staged = _stage(files, work / "in")
-        report = engine.audit(staged, source.get("vendor") or "auto")
+        report = ai.annotate(engine.audit(staged, source.get("vendor") or "auto"))
         aid, summary = save_audit(org, report, {
             "files": [f"{source['name']} ({len(files)} files)"], "vendor": source.get("vendor") or "auto",
             "severity": "low", "source": "source:" + source["_id"], "by": actor})

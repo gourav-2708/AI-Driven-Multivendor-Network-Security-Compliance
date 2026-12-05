@@ -1,0 +1,60 @@
+# Training settings for the net-audit risky-config line classifier.
+#
+# Tuned for this machine:
+#   GPU   NVIDIA GeForce RTX 3050 Laptop, 4 GB VRAM, Ampere (compute 8.6), driver 592.00
+#   CPU   AMD Ryzen 7 7435HS, 8 cores / 16 threads
+#   RAM   16 GB DDR5;  disk: NVMe SSD
+# About 1.5 GB of the 4 GB is held by the desktop and running apps (the 7435HS has
+# no integrated graphics, so the RTX 3050 also drives the screen). The settings
+# below keep training inside the remaining ~2.5 GB. After changing the model or
+# max_length, rerun  ml/probe_gpu.py  and copy its recommended batch size here.
+
+[model]
+# 125M-parameter RoBERTa encoder pre-trained on source code.
+# Measured on this GPU (probe_gpu.py, bf16 + 8-bit AdamW, worst-case length):
+#   microsoft/codebert-base      batch 32 fits in 2.42 GB, ~81 lines/s
+#   answerdotai/ModernBERT-base  batch 16 max (2.27 GB),   ~26 lines/s
+# CodeBERT trains ~3x faster here and fits twice the batch, so it is the pick.
+name = "microsoft/codebert-base"
+# Input is "vendor | section | line". Almost every line is far shorter than 128
+# tokens; train.py prints how many get truncated.
+max_length = 128
+# The token-embedding matrix (39M params) is about a third of the model. Freezing it
+# saves its gradients and optimizer state and barely affects fine-tuning.
+freeze_embeddings = true
+# Recomputes activations in the backward pass: ~30% slower, much less memory.
+# Not needed at max_length 128; turn on if you raise max_length past ~512.
+gradient_checkpointing = false
+
+[train]
+# Ampere has bf16 tensor cores: fp16 speed, fp32 range, no loss scaling needed.
+precision = "bf16"
+# TF32 for the matmuls that stay in fp32.
+tf32 = true
+# bitsandbytes 8-bit AdamW: optimizer state ~0.7 GB -> ~0.2 GB for this model.
+# (With plain fused AdamW, ModernBERT fit only batch 8 instead of 16.)
+# Falls back to fused PyTorch AdamW automatically if bitsandbytes cannot load.
+optimizer = "adamw_8bit"
+# Largest batch that stays inside the 2.9 GB budget (batch 64 needs 4.05 GB and
+# would spill into shared system memory, which is ~5x slower).
+batch_size = 32
+grad_accum_steps = 1
+effective_batch = 32           # probe_gpu.py sizes grad_accum_steps to reach this
+learning_rate = 5e-5
+weight_decay = 0.01
+warmup_ratio = 0.1
+max_grad_norm = 1.0
+epochs = 20
+early_stopping_patience = 5    # epochs without a better validation micro-F1
+# Most lines are safe. Each rule's positive examples are weighted by
+# negatives/positives, capped so rare rules do not dominate the loss.
+pos_weight_cap = 10.0
+threshold = 0.5
+# Validation files are held out whole (split by config file, never by line),
+# so the score measures configs the model has not seen.
+val_fraction = 0.25
+seed = 42
+# Data is tokenized once and held in memory; on Windows, DataLoader worker
+# processes only add start-up cost.
+num_workers = 0
+output_dir = "ml/runs"

@@ -42,6 +42,13 @@ Finding text can quote small parts of a configuration: interface names, ACL
 names, an NTP server address, the first two characters of an SNMP community.
 It does not contain passwords, keys or whole configuration lines.
 
+When the optional AI review is on (`frontends/web/ai.py`, needs PyTorch and a
+model trained with `ml/train.py`), each device in an audit report also holds
+the lines the model flagged: line number, predicted rules with a confidence,
+and the first six words of the command. Every word after a password, secret,
+key, community or similar keyword is replaced with `****`. The model runs on
+the dashboard host; nothing is sent elsewhere.
+
 ### Secrets stored as entered
 
 These are kept in the database in readable form, because the dashboard has
