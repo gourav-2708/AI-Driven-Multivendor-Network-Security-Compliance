@@ -45,9 +45,13 @@ It does not contain passwords, keys or whole configuration lines.
 When the optional AI review is on (`frontends/web/ai.py`, needs PyTorch and a
 model trained with `ml/train.py`), each device in an audit report also holds
 the lines the model flagged: line number, predicted rules with a confidence,
-and the first six words of the command. Every word after a password, secret,
-key, community or similar keyword is replaced with `****`. The model runs on
-the dashboard host; nothing is sent elsewhere.
+and the first six words of the command, with credentials replaced by `****`:
+every word after a word that names one (password, passwd, secret, key, psk,
+community, token, hash, auth and similar, also inside longer words such as
+`psksecret` or `wpa-psk`), the text of XML elements whose tag names one
+(PAN-OS `<phash>`, `<password>`, `<key>`), and any word that looks like a
+password hash or a key blob by itself. The model runs on the dashboard host;
+nothing is sent elsewhere.
 
 ### Secrets stored as entered
 

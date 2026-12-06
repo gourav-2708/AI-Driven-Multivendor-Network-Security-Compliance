@@ -52,6 +52,7 @@
         <tbody>
           <tr><td>Your account</td><td>Email address, name (optional), role, organization name, a hash of your password, time of your last sign-in, count of failed sign-ins</td><td>To sign you in, keep accounts apart, and lock an account after repeated failed sign-ins</td></tr>
           <tr><td>Audit results</td><td>Device host names, vendor, OS version, score, findings (rule, severity, the part of the configuration concerned, a line number, description, fix), names of the uploaded files, who ran the audit and when</td><td>To show reports, history and trends</td></tr>
+          <tr><td>AI review{% if not policy.ai %} <small>(switched off on this server)</small>{% endif %}</td><td>When AI review is switched on: for each configuration line the model flags, the line number, the rules it predicts with a confidence, and the first six words of the command, with passwords, keys, hashes and similar values replaced by <code>****</code>. The model runs on this server; nothing is sent elsewhere.</td><td>To point out lines the rules may have missed</td></tr>
           <tr><td>Device inventory</td><td>Host name, vendor, site, owner and notes you enter, current score, score history</td><td>To track devices over time and raise drift alerts</td></tr>
           <tr><td>Findings and the control register</td><td>Status, assignee, risk-acceptance reasons and dates, ticket numbers, control owners, evidence descriptions and links, review dates, and a history of who changed what</td><td>To manage fixes and compliance evidence</td></tr>
           <tr><td>Integration settings</td><td>Addresses of Git or Oxidized sources, Slack, Jira, ServiceNow and email settings, and the credentials an administrator enters for them</td><td>To fetch configurations and send alerts and tickets the administrator asked for</td></tr>
@@ -65,7 +66,7 @@
     <ul>
       <li><b>Configuration files.</b> Files you upload, or that are fetched from a source, are written to a temporary folder, audited, and deleted as soon as the audit finishes, whether it worked or not. Only the report is kept.</li>
       <li><b>Readable passwords.</b> Your password is stored only as a salted hash. API tokens, password-reset links and invitation links are stored only as hashes.</li>
-      <li><b>Secrets from your configurations.</b> Reports do not contain passwords, keys or whole configuration lines. An SNMP community string that is not a well-known default is cut to its first two characters.</li>
+      <li><b>Secrets from your configurations.</b> Reports do not contain passwords, keys or whole configuration lines; AI review keeps at most the first six words of a flagged line, with credentials hidden. An SNMP community string that is not a well-known default is cut to its first two characters.</li>
       <li><b>Tracking or analytics.</b> The service sends no usage data or telemetry anywhere, shows no advertising, and does not sell or rent information to anyone.</li>
     </ul>
 

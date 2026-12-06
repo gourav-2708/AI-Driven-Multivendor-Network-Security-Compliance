@@ -32,9 +32,19 @@ log = logging.getLogger(__name__)
 ML_DIR = config.ROOT_DIR / "ml"
 MAX_LINES = 5000                  # per device; larger files are reviewed in part
 BATCH = 64
-SENSITIVE = re.compile(r"^(password|secret|key|key-string|community|psk|pre-shared-key|passphrase|"
-                       r"encrypted-password|plain-text-password|authentication-key|md5|sha|auth|priv|"
-                       r"passwd|enable|token|credential|private-key)$", re.I)
+# A word that names a credential: everything after it on the line is hidden.
+# Matched anywhere in the word, so vendor spellings such as psksecret (FortiOS),
+# wpa-psk, auth-password, private-key or phash are caught too. Over-masking a
+# harmless word only shortens the shown command; under-masking leaks a secret.
+SENSITIVE = re.compile(r"pass|pwd|secret|key|community|psk|token|credential|hash|md5|sha|"
+                       r"^auth$|^priv$|^enable$", re.I)
+# An XML element whose tag names a credential (PAN-OS <phash>, <password>, <key>):
+# its text is hidden wherever it appears in the line.
+SENSITIVE_XML = re.compile(r"(<([\w:.-]*(?:pass|secret|key|community|psk|token|credential|hash|auth|priv)"
+                           r"[\w:.-]*)(?:\s[^>]*)?>)[^<]*(</\2\s*>)", re.I)
+# A value that looks like a secret on its own, whatever word precedes it: a crypt
+# or Junos $9$ hash, or a long base64-like blob (FortiOS ENC values, API keys).
+SECRET_VALUE = re.compile(r"^[\"']?(\$[0-9a-z]{1,2}\$\S*|[A-Za-z0-9+/=]{28,})[\"';]?$")
 MAX_WORDS = 6
 
 _lock = threading.Lock()
@@ -98,12 +108,24 @@ def status():
     return {"enabled": False, "reason": _state["error"]}
 
 
+def _looks_secret(word):
+    bare = word.strip('"\';')
+    return bool(SECRET_VALUE.match(word)) and any(c.isdigit() for c in bare) \
+        and any(c.isalpha() for c in bare)
+
+
 def _mask(line):
-    """The first words of a command; everything after a sensitive keyword is hidden."""
-    words, out, hide = line.strip().split(), [], False
+    """The first words of a command, with credentials hidden.
+
+    Hidden: every word after a credential keyword, the text of XML elements
+    whose tag names a credential, and any word that looks like a hash or a
+    key blob on its own.
+    """
+    line = SENSITIVE_XML.sub(r"\1****\3", line.strip())
+    words, out, hide = line.split(), [], False
     for word in words[:MAX_WORDS]:
-        out.append("****" if hide else word)
-        hide = hide or bool(SENSITIVE.match(word.strip('";')))
+        out.append("****" if hide or _looks_secret(word) else word)
+        hide = hide or bool(SENSITIVE.search(word.strip('";')))
     if len(words) > MAX_WORDS:
         out.append("…")
     return " ".join(out)

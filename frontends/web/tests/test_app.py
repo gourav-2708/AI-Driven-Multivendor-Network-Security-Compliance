@@ -172,6 +172,44 @@ class DashboardTests(unittest.TestCase):
         finally:
             config.OPERATOR, config.PRIVACY_CONTACT = old
 
+    def test_01c_ai_review_masks_credentials(self):
+        import ai
+        cases = {
+            # line: secret text that must not survive
+            "username admin privilege 15 secret 5 $1$abcd$EXAMPLEHASH": "EXAMPLEHASH",
+            "enable password cisco123": "cisco123",
+            "snmp-server community S3cretComm RW 10": "S3cretComm",
+            "radius-server host 10.0.0.5 key MyRadiusKey": "MyRadiusKey",
+            'set system root-authentication encrypted-password "$6$EXAMPLE"': "$6$EXAMPLE",
+            "set psksecret ENC EXAMPLEBLOB==": "EXAMPLEBLOB",
+            "set passwd ENC EXAMPLEBLOB==": "EXAMPLEBLOB",
+            "<phash>$1$examplesalt$EXAMPLEHASHVALUE</phash>": "EXAMPLEHASHVALUE",
+            "<password>PlainTextPass1</password>": "PlainTextPass1",
+            "<key>-AQ==EXAMPLEAPIKEY==</key>": "EXAMPLEAPIKEY",
+            '<entry name="admin"><phash>$5$x$HASHED</phash></entry>': "HASHED",
+            "wpa-psk ascii 0 MyWifiPassword": "MyWifiPassword",
+            "tunnel-group 1.2.3.4 ipsec-attributes ikev1 pre-shared-key MyPSK": "MyPSK",
+            "passwd 2KFQnbNIdI.2KYOU encrypted": "2KFQnbNIdI",
+            "set auth-pwd ENC Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MDEyMzQ1Ng==": "Zm9vYmFy",
+            "authentication-key \"$9$ABCdefGHIjkl\"": "ABCdef",
+        }
+        for line, secret in cases.items():
+            self.assertNotIn(secret, ai._mask(line), line)
+        # Ordinary commands stay readable.
+        self.assertEqual(ai._mask("transport input telnet"), "transport input telnet")
+        self.assertEqual(ai._mask("ip http server"), "ip http server")
+        self.assertEqual(ai._mask("interface TenGigabitEthernet1/0/1"), "interface TenGigabitEthernet1/0/1")
+        self.assertEqual(ai._mask("aaa authentication login default local"),
+                         "aaa authentication login default local")
+        self.assertNotIn("AUTHPASS", ai._mask("snmp-server user ops grp v3 auth sha AUTHPASS"))
+        self.assertTrue(ai._mask("access-list 101 permit ip any any log extra").endswith("…"))
+        # Without PyTorch or a model the review is off and reports pass through unchanged.
+        report = {"report_type": "device", "findings": []}
+        self.assertFalse(ai.status()["enabled"])
+        self.assertIs(ai.annotate(report), report)
+        self.assertNotIn("ai", report)
+        self.assertIn("AI review", self.anon.get("/privacy").data.decode())
+
     def test_02_signup_creates_org_and_adopts_old_history(self):
         r = self.alice.signup("Acme Networks", "alice@acme.test")
         self.assertEqual(r.status_code, 302)
