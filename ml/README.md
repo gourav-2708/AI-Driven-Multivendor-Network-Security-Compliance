@@ -5,6 +5,21 @@ its vendor and section and predicts which net-audit rules it triggers. The
 labels come from the audit engine itself: `build_dataset.py` deletes each line
 in turn, re-audits, and records which findings disappear.
 
+## Use the trained model without training
+
+The trained model (442 MB zip) is too large for the repository, so it is
+attached to the
+[`model-v1` release](https://github.com/gourav-2708/AI-Driven-Multivendor-Network-Security-Compliance/releases/tag/model-v1).
+From the repo root:
+
+```powershell
+gh release download model-v1 --pattern "*.zip"
+Expand-Archive net-audit-line-classifier-model-v1.zip -DestinationPath ml\runs
+```
+
+This creates `ml\runs\20261205-211950\best`, which the dashboard finds on its
+own. You still need the `.venv-ml` environment below (PyTorch) to run it.
+
 ## Commands (from the repo root, PowerShell)
 
 ```powershell
