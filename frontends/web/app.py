@@ -179,7 +179,7 @@ def _privacy_facts():
         "operator": config.OPERATOR, "contact": contact if href else "", "contact_href": href,
         "updated": config.PRIVACY_UPDATED, "offline": config.OFFLINE,
         "secure_cookie": config.COOKIE_SECURE, "lock_minutes": config.LOGIN_LOCK_MINUTES,
-        "max_failures": config.LOGIN_MAX_FAILURES,
+        "max_failures": config.LOGIN_MAX_FAILURES, "ai": ai.status()["enabled"],
         "hosting": f"{host} and stores its information in {where}. These providers process "
                    "the information only to host and store it for the operator.",
     }
